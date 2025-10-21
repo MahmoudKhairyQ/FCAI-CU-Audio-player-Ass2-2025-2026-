@@ -6,7 +6,7 @@ using namespace std;
 PlayerGUI::PlayerGUI()
 {
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton , &stopButton })
+    for (auto* btn : { &loadButton, &restartButton , &stopButton , &prevButton , &nextButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -26,8 +26,9 @@ void PlayerGUI::resized()
     loadButton.setBounds(20, y, 100, 40);
     restartButton.setBounds(140, y, 80, 40);
     stopButton.setBounds(240, y, 80, 40);
-    /*prevButton.setBounds(340, y, 80, 40);
-    nextButton.setBounds(440, y, 80, 40);*/
+
+    prevButton.setBounds(340, y, 80, 40);
+    nextButton.setBounds(440, y, 80, 40);
 
     volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
 }
@@ -90,6 +91,21 @@ void PlayerGUI::buttonClicked(Button* button)
         playerAudio.setPosition(0.0);
     }
 
+    if (button == &prevButton)
+    {
+        double Position = playerAudio.getPosition();
+        Position = jmax(0.0, Position - 10);
+        playerAudio.setPosition(Position);
+	}
+
+    if (button == &nextButton)
+    {
+        double Position = playerAudio.getPosition();
+        double length = playerAudio.getLength();
+        Position = jmin(length, Position + 10);
+        playerAudio.setPosition(Position);
+	}
+
 }
 
 
@@ -97,4 +113,5 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
 {
     if (slider == &volumeSlider)
         playerAudio.setGain((float)slider->getValue());
+}der->getValue());
 }
