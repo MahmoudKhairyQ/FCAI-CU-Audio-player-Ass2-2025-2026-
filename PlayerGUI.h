@@ -29,6 +29,8 @@ private:
     TextButton restartButton{ "Restart" };
     TextButton stopButton{ "Stop" };
     Slider volumeSlider;
+	TextButton prevButton{ "10s <--" };
+	TextButton nextButton{ "--> 10s" };
 
     unique_ptr<FileChooser> fileChooser;
 
