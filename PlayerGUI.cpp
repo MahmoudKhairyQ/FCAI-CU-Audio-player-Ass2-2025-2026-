@@ -6,7 +6,7 @@ using namespace std;
 PlayerGUI::PlayerGUI()
 {
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton , &stopButton , &prevButton , &nextButton })
+    for (auto* btn : { &loadButton, &restartButton , &stopButton , &prevButton , &nextButton, &muteButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -29,11 +29,14 @@ void PlayerGUI::resized()
 
     prevButton.setBounds(340, y, 80, 40);
     nextButton.setBounds(440, y, 80, 40);
+    
+    // Position mute button below the other buttons to ensure it's visible
+    muteButton.setBounds(340, y + 50, 80, 40);
 
-    volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
+    volumeSlider.setBounds(20, 120, getWidth() - 40, 30);
 }
 
-PlayerGUI::~PlayerGUI(){}
+PlayerGUI::~PlayerGUI() {}
 
 void PlayerGUI::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
@@ -58,14 +61,14 @@ void PlayerGUI::paint(Graphics& g)
 void PlayerGUI::buttonClicked(Button* button)
 {
     if (button == &loadButton)
-    {
-        FileChooser chooser("Select audio files...",
+  {
+      FileChooser chooser("Select audio files...",
             File{},
-            "*.wav;*.mp3");
+  "*.wav;*.mp3");
 
-        fileChooser = make_unique<FileChooser>(
+     fileChooser = make_unique<FileChooser>(
             "Select an audio file...",
-            File{},
+  File{},
             "*.wav;*.mp3");
 
         fileChooser->launchAsync(
@@ -73,10 +76,10 @@ void PlayerGUI::buttonClicked(Button* button)
             [this](const FileChooser& fc)
             {
                 auto file = fc.getResult();
-                if (file.existsAsFile())
-                {
-                    playerAudio.loadFile(file);
-                }
+        if (file.existsAsFile())
+           {
+playerAudio.loadFile(file);
+     }
             });
     }
 
@@ -87,8 +90,14 @@ void PlayerGUI::buttonClicked(Button* button)
 
     if (button == &stopButton)
     {
-        playerAudio.stop();
-        playerAudio.setPosition(0.0);
+        // First stop playback
+    playerAudio.stop();
+ 
+        // Then reset position to the start - use a timer to ensure this happens
+        // after the stop command has been processed
+        Timer::callAfterDelay(100, [this]() {
+     playerAudio.setPosition(0.0);
+});
     }
 
     if (button == &prevButton)
@@ -96,7 +105,7 @@ void PlayerGUI::buttonClicked(Button* button)
         double Position = playerAudio.getPosition();
         Position = jmax(0.0, Position - 10);
         playerAudio.setPosition(Position);
-	}
+    }
 
     if (button == &nextButton)
     {
@@ -104,8 +113,21 @@ void PlayerGUI::buttonClicked(Button* button)
         double length = playerAudio.getLength();
         Position = jmin(length, Position + 10);
         playerAudio.setPosition(Position);
-	}
+  }
+  if (button == &muteButton)
+  {
+        playerAudio.toggleMute();
 
+        // Update button label based on mute state
+      if (playerAudio.isMutedState())
+    {
+            muteButton.setButtonText("Unmute");
+        }
+   else
+        {
+       muteButton.setButtonText("Mute");
+    }
+    }
 }
 
 
@@ -113,5 +135,4 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
 {
     if (slider == &volumeSlider)
         playerAudio.setGain((float)slider->getValue());
-}
 }
