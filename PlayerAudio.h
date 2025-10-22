@@ -21,12 +21,16 @@ public:
     void setPosition(double pos);
     double getPosition() const;
     double getLength() const;
+    void toggleMute();
+    bool isMutedState() const;
 
 private:
     AudioFormatManager formatManager;
     unique_ptr<AudioFormatReaderSource> readerSource;
     AudioTransportSource transportSource;
+    bool isMuted = false;
+    float previousGain = 1.0f;
 
-    // JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
+    // JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio);
 };
 
