@@ -4,7 +4,7 @@
 using namespace juce;
 using namespace std;
 
-class PlayerGUI : 
+class PlayerGUI :
     public Component,
     public Button::Listener,
     public Slider::Listener
@@ -12,7 +12,7 @@ class PlayerGUI :
 public:
     PlayerGUI();
     ~PlayerGUI() override;
-     
+
     void resized() override;
     void paint(juce::Graphics& g) override;
 
@@ -29,8 +29,9 @@ private:
     TextButton restartButton{ "Restart" };
     TextButton stopButton{ "Stop" };
     Slider volumeSlider;
-	TextButton prevButton{ "10s <--" };
-	TextButton nextButton{ "--> 10s" };
+    TextButton prevButton{ "10s <--" };
+    TextButton nextButton{ "--> 10s" };
+	TextButton muteButton{ "Mute" };
 
     unique_ptr<FileChooser> fileChooser;
 
