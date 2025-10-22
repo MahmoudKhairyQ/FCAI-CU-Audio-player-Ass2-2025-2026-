@@ -7,7 +7,7 @@ PlayerAudio::PlayerAudio() {
     formatManager.registerBasicFormats();
 }
 
-PlayerAudio::~PlayerAudio(){}
+PlayerAudio::~PlayerAudio() {}
 
 void PlayerAudio::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
@@ -51,7 +51,14 @@ bool PlayerAudio::loadFile(const File& file)
 
 void PlayerAudio::play() { transportSource.start(); }
 
-void PlayerAudio::stop() { transportSource.stop(); }
+void PlayerAudio::stop()
+{
+    // Make sure to completely stop playback
+    transportSource.stop();
+
+    // Reset position to beginning - this is now handled in the PlayerGUI class
+    // to avoid potential race conditions
+}
 
 void PlayerAudio::setGain(float gain) { transportSource.setGain(gain); }
 
@@ -60,3 +67,23 @@ void PlayerAudio::setPosition(double pos) { transportSource.setPosition(pos); }
 double PlayerAudio::getPosition() const { return transportSource.getCurrentPosition(); }
 
 double PlayerAudio::getLength() const { return transportSource.getLengthInSeconds(); }
+
+void PlayerAudio::toggleMute()
+{
+    if (isMuted)
+    {
+        setGain(previousGain);
+        isMuted = false;
+    }
+    else
+    {
+        previousGain = transportSource.getGain();
+        setGain(0.0f);
+        isMuted = true;
+    }
+}
+
+bool PlayerAudio::isMutedState() const
+{
+    return isMuted;
+}
