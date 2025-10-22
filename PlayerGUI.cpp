@@ -2,11 +2,10 @@
 using namespace juce;
 using namespace std;
 
-
 PlayerGUI::PlayerGUI()
 {
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton , &stopButton , &prevButton , &nextButton, &muteButton })
+    for (auto* btn : { &loadButton, &startButton, &stopButton, &prevButton, &nextButton, &loopButton, &muteButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -18,25 +17,27 @@ PlayerGUI::PlayerGUI()
     volumeSlider.addListener(this);
     addAndMakeVisible(volumeSlider);
 
+    startTimer(50);
 }
 
 void PlayerGUI::resized()
 {
     int y = 20;
     loadButton.setBounds(20, y, 100, 40);
-    restartButton.setBounds(140, y, 80, 40);
+    startButton.setBounds(140, y, 80, 40);
     stopButton.setBounds(240, y, 80, 40);
-
     prevButton.setBounds(340, y, 80, 40);
     nextButton.setBounds(440, y, 80, 40);
-    
-    // Position mute button below the other buttons to ensure it's visible
-    muteButton.setBounds(340, y + 50, 80, 40);
+    muteButton.setBounds(540, y, 80, 40);
+    loopButton.setBounds(640, y, 100, 40);
 
-    volumeSlider.setBounds(20, 120, getWidth() - 40, 30);
+    volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
 }
 
-PlayerGUI::~PlayerGUI() {}
+PlayerGUI::~PlayerGUI()
+{
+    stopTimer();
+}
 
 void PlayerGUI::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
@@ -61,78 +62,90 @@ void PlayerGUI::paint(Graphics& g)
 void PlayerGUI::buttonClicked(Button* button)
 {
     if (button == &loadButton)
-  {
-      FileChooser chooser("Select audio files...",
-            File{},
-  "*.wav;*.mp3");
-
-     fileChooser = make_unique<FileChooser>(
+    {
+        fileChooser = make_unique<FileChooser>(
             "Select an audio file...",
-  File{},
-            "*.wav;*.mp3");
+            File{},
+            "*.wav;*.mp3;*.aiff;*.flac");
 
         fileChooser->launchAsync(
             FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
             [this](const FileChooser& fc)
             {
                 auto file = fc.getResult();
-        if (file.existsAsFile())
-           {
-playerAudio.loadFile(file);
-     }
+                if (file.existsAsFile())
+                {
+                    if (playerAudio.loadFile(file))
+                    {
+                        // File loaded successfully
+                    }
+                }
             });
     }
-
-    if (button == &restartButton)
+    else if (button == &startButton)
     {
         playerAudio.play();
     }
-
-    if (button == &stopButton)
+    else if (button == &stopButton)
     {
-        // First stop playback
-    playerAudio.stop();
- 
-        // Then reset position to the start - use a timer to ensure this happens
-        // after the stop command has been processed
-        Timer::callAfterDelay(100, [this]() {
-     playerAudio.setPosition(0.0);
-});
+        playerAudio.stop();
+        playerAudio.setPosition(0.0);
     }
-
-    if (button == &prevButton)
+    else if (button == &prevButton)
     {
         double Position = playerAudio.getPosition();
-        Position = jmax(0.0, Position - 10);
+        Position = jmax(0.0, Position - 10.0);
         playerAudio.setPosition(Position);
     }
-
-    if (button == &nextButton)
+    else if (button == &nextButton)
     {
         double Position = playerAudio.getPosition();
         double length = playerAudio.getLength();
-        Position = jmin(length, Position + 10);
+        Position = jmin(length, Position + 10.0);
         playerAudio.setPosition(Position);
-  }
-  if (button == &muteButton)
-  {
+    }
+    else if (button == &muteButton)
+    {
         playerAudio.toggleMute();
 
         // Update button label based on mute state
-      if (playerAudio.isMutedState())
-    {
+        if (playerAudio.isMutedState())
+        {
             muteButton.setButtonText("Unmute");
         }
-   else
+        else
         {
-       muteButton.setButtonText("Mute");
+            muteButton.setButtonText("Mute");
+        }
     }
+    else if (button == &loopButton)
+    {
+        isLooping = !isLooping;
+        playerAudio.setLooping(isLooping);
+
+        if (isLooping)
+            loopButton.setButtonText("Loop: ON");
+        else
+            loopButton.setButtonText("Loop: OFF");
     }
 }
-
 
 void PlayerGUI::sliderValueChanged(juce::Slider* slider)
 {
     if (slider == &volumeSlider)
         playerAudio.setGain((float)slider->getValue());
+}
+
+void PlayerGUI::timerCallback()
+{
+    if (isLooping && playerAudio.isPlaying())
+    {
+        double currentPos = playerAudio.getPosition();
+        double length = playerAudio.getLength();
+
+        if (length > 0.0 && (length - currentPos) <= 0.05)
+        {
+            playerAudio.setPosition(0.0);
+        }
+    }
 }
