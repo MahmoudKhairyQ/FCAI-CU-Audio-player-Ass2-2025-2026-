@@ -5,7 +5,7 @@ using namespace std;
 PlayerGUI::PlayerGUI()
 {
     // Add buttons
-    for (auto* btn : { &loadButton, &startButton, &stopButton, &prevButton, &nextButton, &loopButton, &muteButton })
+    for (auto* btn : { &loadButton, &startButton, &stopButton, &prevButton, &nextButton, &loopButton, &muteButton, &goToStartButton, &goToEndButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -28,6 +28,8 @@ void PlayerGUI::resized()
     nextButton.setBounds(440, y, 80, 40);
     muteButton.setBounds(540, y, 80, 40);
     loopButton.setBounds(640, y, 100, 40);
+     goToStartButton.setBounds(750, y, 80, 40);    
+     goToEndButton.setBounds(850, y, 80, 40);
 
     volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
 }
@@ -103,6 +105,15 @@ void PlayerGUI::buttonClicked(Button* button)
         Position = jmin(length, Position + 10.0);
         playerAudio.setPosition(Position);
     }
+        else if (button == &goToStartButton)
+{
+    playerAudio.setPosition(0.0);
+}
+else if (button == &goToEndButton)
+{
+    double length = playerAudio.getLength();
+    playerAudio.setPosition(length);
+}
 
     else if (button == &muteButton)
     {
