@@ -40,6 +40,7 @@ bool PlayerAudio::loadFile(const File& file)
 
             // Create new reader source
             readerSource = make_unique<AudioFormatReaderSource>(reader, true);
+            readerSource->setLooping(looping);
 
             // Attach safely
             transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
@@ -79,18 +80,11 @@ double PlayerAudio::getLength() const
     return transportSource.getLengthInSeconds();
 }
 
-bool PlayerAudio::isPlaying() const
-{
-    return transportSource.isPlaying();
-}
-
-void PlayerAudio::setLooping(bool shouldLoop)
-{
-    looping = shouldLoop;
-}
-
-bool PlayerAudio::isLooping() const
-{
+bool PlayerAudio::loop() {
+    looping = !looping;
+    if (readerSource != nullptr) {
+        readerSource->setLooping(looping);
+    }
     return looping;
 }
 

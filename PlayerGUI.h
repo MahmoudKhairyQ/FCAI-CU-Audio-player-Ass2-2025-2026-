@@ -7,8 +7,7 @@ using namespace std;
 class PlayerGUI :
     public Component,
     public Button::Listener,
-    public Slider::Listener,
-    public Timer
+    public Slider::Listener
 {
 public:
     PlayerGUI();
@@ -37,12 +36,9 @@ private:
 
     unique_ptr<FileChooser> fileChooser;
 
-    bool isLooping = false;
-
     // Event handlers
     void buttonClicked(Button* button) override;
     void sliderValueChanged(Slider* slider) override;
-    void timerCallback() override;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };

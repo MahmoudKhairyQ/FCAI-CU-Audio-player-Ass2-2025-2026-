@@ -16,8 +16,6 @@ PlayerGUI::PlayerGUI()
     volumeSlider.setValue(1.0);
     volumeSlider.addListener(this);
     addAndMakeVisible(volumeSlider);
-
-    startTimer(50);
 }
 
 void PlayerGUI::resized()
@@ -34,10 +32,7 @@ void PlayerGUI::resized()
     volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
 }
 
-PlayerGUI::~PlayerGUI()
-{
-    stopTimer();
-}
+PlayerGUI::~PlayerGUI() {}
 
 void PlayerGUI::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
@@ -82,21 +77,25 @@ void PlayerGUI::buttonClicked(Button* button)
                 }
             });
     }
+
     else if (button == &startButton)
     {
         playerAudio.play();
     }
+
     else if (button == &stopButton)
     {
         playerAudio.stop();
         playerAudio.setPosition(0.0);
     }
+
     else if (button == &prevButton)
     {
         double Position = playerAudio.getPosition();
         Position = jmax(0.0, Position - 10.0);
         playerAudio.setPosition(Position);
     }
+
     else if (button == &nextButton)
     {
         double Position = playerAudio.getPosition();
@@ -104,6 +103,7 @@ void PlayerGUI::buttonClicked(Button* button)
         Position = jmin(length, Position + 10.0);
         playerAudio.setPosition(Position);
     }
+
     else if (button == &muteButton)
     {
         playerAudio.toggleMute();
@@ -118,15 +118,17 @@ void PlayerGUI::buttonClicked(Button* button)
             muteButton.setButtonText("Mute");
         }
     }
+
     else if (button == &loopButton)
     {
-        isLooping = !isLooping;
-        playerAudio.setLooping(isLooping);
-
-        if (isLooping)
-            loopButton.setButtonText("Loop: ON");
-        else
-            loopButton.setButtonText("Loop: OFF");
+        if (playerAudio.loop())
+        {
+            loopButton.setButtonText("Loop : on");
+        }
+        else 
+        {
+            loopButton.setButtonText("Loop : off");
+        }
     }
 }
 
@@ -136,16 +138,3 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
         playerAudio.setGain((float)slider->getValue());
 }
 
-void PlayerGUI::timerCallback()
-{
-    if (isLooping && playerAudio.isPlaying())
-    {
-        double currentPos = playerAudio.getPosition();
-        double length = playerAudio.getLength();
-
-        if (length > 0.0 && (length - currentPos) <= 0.05)
-        {
-            playerAudio.setPosition(0.0);
-        }
-    }
-}

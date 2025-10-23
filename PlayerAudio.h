@@ -20,9 +20,7 @@ public:
     void setPosition(double pos);
     double getPosition() const;
     double getLength() const;
-    bool isPlaying() const;
-    void setLooping(bool shouldLoop);
-    bool isLooping() const;
+    bool loop();
     void toggleMute();
     bool isMutedState() const;
 
