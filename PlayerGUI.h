@@ -28,7 +28,7 @@ private:
     TextButton startButton{ "Start" };
     TextButton stopButton{ "Stop" };
     TextButton goToStartButton{ "|<<" };
-    TextButton goToEndButton{ ">>|" };
+    TextButton EndButton{ ">>|" };
     TextButton prevButton{ "10s <--" };
     TextButton nextButton{ "--> 10s" };
     TextButton loopButton{ "Loop: OFF" };
