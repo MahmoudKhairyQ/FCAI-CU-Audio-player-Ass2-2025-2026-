@@ -23,11 +23,13 @@ public:
     bool loop();
     void toggleMute();
     bool isMutedState() const;
+    void setSpeed(double speed); 
 
 private:
     AudioFormatManager formatManager;
     unique_ptr<AudioFormatReaderSource> readerSource;
     AudioTransportSource transportSource;
+    unique_ptr<ResamplingAudioSource> resamplingSource; 
     bool isMuted = false;
     float previousGain = 1.0f;
     bool looping = false;
