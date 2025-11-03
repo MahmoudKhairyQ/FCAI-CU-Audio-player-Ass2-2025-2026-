@@ -49,6 +49,11 @@ private:
     AudioThumbnail audioThumbnail;
 
     unique_ptr<FileChooser> fileChooser;
+    Label titleLabel;
+    Label artistLabel;
+    Label albumLabel;
+    Label durationLabel;
+    Label fileNameLabel;
 
     // Event handlers
     void buttonClicked(Button* button) override;
@@ -59,7 +64,7 @@ private:
     String formatTime(double seconds);
     void updatePositionSlider();
     void drawWaveform(Graphics& g, Rectangle<int> bounds);
-
+    void displayMetadata(const File& file);
     bool isUpdatingPosition = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
