@@ -4,7 +4,6 @@ using namespace juce;
 using namespace std;
 
 
-// Our application class
 class SimpleAudioPlayer : public JUCEApplication
 {
 public:
@@ -13,39 +12,36 @@ public:
 
     void initialise(const String&) override
     {
-        // Create and show the main window
         mainWindow = make_unique<MainWindow>(getApplicationName());
     }
 
     void shutdown() override
     {
-        mainWindow = nullptr; // Clean up
+        mainWindow = nullptr;
     }
 
 private:
-    // The main window of the app
     class MainWindow : public DocumentWindow
     {
     public:
         MainWindow(String name)
             : DocumentWindow(name,
-                Colours::lightgrey,
-                DocumentWindow::allButtons)
-        {
-            setUsingNativeTitleBar(true);
-            setContentOwned(new MainComponent(), true); // MainComponent = our UI + logic
+      Colours::lightgrey,
+   DocumentWindow::allButtons)
+    {
+ setUsingNativeTitleBar(true);
+     setContentOwned(new MainComponent(), true);
             centreWithSize(1400, 600);
-            setVisible(true);
+      setVisible(true);
         }
 
         void closeButtonPressed() override
-        {
-            JUCEApplication::getInstance()->systemRequestedQuit();
+ {
+     JUCEApplication::getInstance()->systemRequestedQuit();
         }
     };
 
     unique_ptr<MainWindow> mainWindow;
 };
 
-// This macro starts the app
 START_JUCE_APPLICATION(SimpleAudioPlayer)
