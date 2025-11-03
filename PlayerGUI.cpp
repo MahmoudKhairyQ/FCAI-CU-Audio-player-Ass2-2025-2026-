@@ -66,6 +66,18 @@ PlayerGUI::PlayerGUI()
   fileNameLabel.setColour(Label::textColourId, Colours::lightgrey);
   addAndMakeVisible(fileNameLabel);
 
+    addToPlaylistButton.addListener(this);
+    addAndMakeVisible(addToPlaylistButton);
+
+    prevTrackButton.addListener(this);
+    addAndMakeVisible(prevTrackButton);
+
+    nextTrackButton.addListener(this);
+    addAndMakeVisible(nextTrackButton);
+
+    playlistBox.setModel(this);
+    playlistBox.setRowHeight(25);
+    addAndMakeVisible(playlistBox);
     //  timer for updating position (30 fps)
     startTimerHz(30);
 }
@@ -104,6 +116,13 @@ void PlayerGUI::resized()
     albumLabel.setBounds(20, metaY + 50, metaWidth, metaHeight);
     durationLabel.setBounds(20, metaY + 75, metaWidth, metaHeight);
     fileNameLabel.setBounds(20, metaY + 100, metaWidth, metaHeight);
+
+    int playlistY = 260;
+    addToPlaylistButton.setBounds(20, playlistY, 120, 30);
+    prevTrackButton.setBounds(150, playlistY, 80, 30);
+    nextTrackButton.setBounds(240, playlistY, 80, 30);
+
+    playlistBox.setBounds(20, playlistY + 40, getWidth() - 40, 150);
 }
 
 PlayerGUI::~PlayerGUI()
@@ -263,6 +282,60 @@ repaint();
     loopButton.setButtonText("Loop : off");
         }
     }
+        else if (button == &addToPlaylistButton)
+    {
+        fileChooser = make_unique<FileChooser>(
+            "Select audio files for playlist...",
+            File{},
+            "*.wav;*.mp3;*.aiff;*.flac");
+
+        fileChooser->launchAsync(
+            FileBrowserComponent::openMode | FileBrowserComponent::canSelectMultipleItems,
+            [this](const FileChooser& fc)
+            {
+                auto results = fc.getResults();
+                for (auto file : results)
+                {
+                    if (file.existsAsFile())
+                    {
+                        PlaylistItem item;
+                        item.file = file;
+                        item.title = file.getFileNameWithoutExtension();
+                    
+                        if (auto* reader = formatManager.createReaderFor(file))
+                        {
+                            item.artist = reader->metadataValues.getValue("Artist", "Unknown Artist");
+                            item.duration = reader->lengthInSamples / reader->sampleRate;
+                            delete reader;
+                        }
+                        else
+                        {
+                            item.artist = "Unknown Artist";
+                            item.duration = 0.0;
+                        }
+
+                        playlist.add(item);
+                    }
+                }
+                updatePlaylist();
+            });
+    }
+    else if (button == &prevTrackButton)
+    {
+        if (playlist.size() > 0)
+        {
+            currentTrackIndex = (currentTrackIndex - 1 + playlist.size()) % playlist.size();
+            loadTrack(currentTrackIndex);
+        }
+    }
+    else if (button == &nextTrackButton)
+    {
+        if (playlist.size() > 0)
+        {
+            currentTrackIndex = (currentTrackIndex + 1) % playlist.size();
+            loadTrack(currentTrackIndex);
+        }
+    }
 }
 
 void PlayerGUI::sliderValueChanged(juce::Slider* slider)
@@ -360,4 +433,75 @@ void PlayerGUI::displayMetadata(const File& file)
         durationLabel.setText("Duration: Unknown", dontSendNotification);
         fileNameLabel.setVisible(true);
     }
+}
+void PlayerGUI::updatePlaylist()
+{
+    playlistBox.updateContent();
+    repaint();
+}
+
+void PlayerGUI::loadTrack(int index)
+{
+    if (index >= 0 && index < playlist.size())
+    {
+        auto& item = playlist.getReference(index);
+        playerAudio.loadFile(item.file);
+
+        audioThumbnail.clear();
+        audioThumbnail.setSource(new FileInputSource(item.file));
+
+        double totalLength = playerAudio.getLength();
+        totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
+
+        currentTrackIndex = index;
+        playlistBox.selectRow(index);
+
+        repaint();
+    }
+}
+
+int PlayerGUI::getNumRows()
+{
+    return playlist.size();
+}
+
+void PlayerGUI::paintListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected)
+{
+    if (rowNumber >= playlist.size())
+        return;
+
+    auto& item = playlist.getReference(rowNumber);
+
+    if (rowIsSelected)
+        g.fillAll(Colours::lightblue);
+    else
+        g.fillAll(rowNumber % 2 == 0 ? Colours::darkgrey : Colours::grey);
+
+    g.setColour(Colours::white);
+    g.setFont(14.0f);
+
+    String trackInfo;
+    if (item.artist != "Unknown Artist")
+        trackInfo = item.title + " - " + item.artist;
+    else
+        trackInfo = item.title;
+
+    g.drawText(String(rowNumber + 1) + ". " + trackInfo, 10, 0, width - 60, height, Justification::left);
+    g.drawText(formatTime(item.duration), width - 50, 0, 40, height, Justification::right);
+}
+
+void PlayerGUI::listBoxItemClicked(int row, const MouseEvent& event)
+{
+    loadTrack(row);
+}
+
+void PlayerGUI::listBoxItemDoubleClicked(int row, const MouseEvent& event)
+{
+    loadTrack(row);
+    playerAudio.play();
+}
+
+void PlayerGUI::selectedRowsChanged(int lastRowSelected)
+{
+    
 }
