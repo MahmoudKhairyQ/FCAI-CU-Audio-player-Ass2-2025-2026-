@@ -40,6 +40,31 @@ PlayerGUI::PlayerGUI()
     totalTimeLabel.setText("0:00", dontSendNotification);
     totalTimeLabel.setJustificationType(Justification::centredRight);
     addAndMakeVisible(totalTimeLabel);
+    
+    titleLabel.setText("Title: No file loaded", dontSendNotification);
+    titleLabel.setJustificationType(Justification::centredLeft);
+    titleLabel.setColour(Label::textColourId, Colours::white);
+    addAndMakeVisible(titleLabel);
+
+    artistLabel.setText("Artist: Unknown", dontSendNotification);
+    artistLabel.setJustificationType(Justification::centredLeft);
+    artistLabel.setColour(Label::textColourId, Colours::white);
+    addAndMakeVisible(artistLabel);
+
+    albumLabel.setText("Album: Unknown", dontSendNotification);
+    albumLabel.setJustificationType(Justification::centredLeft);
+    albumLabel.setColour(Label::textColourId, Colours::white);
+    addAndMakeVisible(albumLabel);
+
+   durationLabel.setText("Duration: 0:00", dontSendNotification);
+   durationLabel.setJustificationType(Justification::centredLeft);
+   durationLabel.setColour(Label::textColourId, Colours::white);
+   addAndMakeVisible(durationLabel);
+
+  fileNameLabel.setText("", dontSendNotification);
+  fileNameLabel.setJustificationType(Justification::centredLeft);
+  fileNameLabel.setColour(Label::textColourId, Colours::lightgrey);
+  addAndMakeVisible(fileNameLabel);
 
     //  timer for updating position (30 fps)
     startTimerHz(30);
@@ -69,6 +94,16 @@ void PlayerGUI::resized()
     totalTimeLabel.setBounds(getWidth() - 100, 195, 80, 20);
 
     // Waveform display area will be drawn in paint()
+      
+    int metaY = 250;
+    int metaHeight = 20;
+    int metaWidth = getWidth() - 40;
+
+    titleLabel.setBounds(20, metaY, metaWidth, metaHeight);
+    artistLabel.setBounds(20, metaY + 25, metaWidth, metaHeight);
+    albumLabel.setBounds(20, metaY + 50, metaWidth, metaHeight);
+    durationLabel.setBounds(20, metaY + 75, metaWidth, metaHeight);
+    fileNameLabel.setBounds(20, metaY + 100, metaWidth, metaHeight);
 }
 
 PlayerGUI::~PlayerGUI()
@@ -99,6 +134,7 @@ void PlayerGUI::paint(Graphics& g)
     g.drawText("Volume", 20, 80, 100, 20, Justification::left);
  g.drawText("Speed", 20, 120, 100, 20, Justification::left);
     g.drawText("Progress", 20, 175, 100, 20, Justification::left);
+    Rectangle<int> waveformBounds(20, 380, getWidth() - 40, 120);
 
     //  waveform display
     Rectangle<int> waveformBounds(20, 260, getWidth() - 40, 120);
@@ -167,7 +203,7 @@ void PlayerGUI::buttonClicked(Button* button)
             // Update total time label
              double totalLength = playerAudio.getLength();
            totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
-                
+          displayMetadata(file);            
 repaint();
   }
     });
@@ -279,4 +315,49 @@ String PlayerGUI::formatTime(double seconds)
     int secs = totalSeconds % 60;
 
     return String(minutes) + ":" + String(secs).paddedLeft('0', 2);
+}
+void PlayerGUI::displayMetadata(const File& file)
+{
+    String fileName = file.getFileNameWithoutExtension();
+    fileNameLabel.setText("File: " + fileName, dontSendNotification);
+
+    if (auto* reader = formatManager.createReaderFor(file))
+    {
+        bool hasMetadata = reader->metadataValues.size() > 0;
+
+        if (hasMetadata)
+        {
+            String title = reader->metadataValues.getValue("Title", "");
+            String artist = reader->metadataValues.getValue("Artist", "");
+            String album = reader->metadataValues.getValue("Album", "");
+
+            titleLabel.setText("Title: " + (title.isNotEmpty() ? title : fileName), dontSendNotification);
+            artistLabel.setText("Artist: " + (artist.isNotEmpty() ? artist : "Unknown"), dontSendNotification);
+            albumLabel.setText("Album: " + (album.isNotEmpty() ? album : "Unknown"), dontSendNotification);
+
+            fileNameLabel.setVisible(false);
+        }
+        else
+        {
+            titleLabel.setText("Title: " + fileName, dontSendNotification);
+            artistLabel.setText("Artist: Unknown", dontSendNotification);
+            albumLabel.setText("Album: Unknown", dontSendNotification);
+
+            fileNameLabel.setVisible(true);
+            fileNameLabel.setText("File: " + fileName, dontSendNotification);
+        }
+
+        double duration = reader->lengthInSamples / reader->sampleRate;
+        durationLabel.setText("Duration: " + formatTime(duration), dontSendNotification);
+
+        delete reader;
+    }
+    else
+    {
+        titleLabel.setText("Title: " + fileName, dontSendNotification);
+        artistLabel.setText("Artist: Unknown", dontSendNotification);
+        albumLabel.setText("Album: Unknown", dontSendNotification);
+        durationLabel.setText("Duration: Unknown", dontSendNotification);
+        fileNameLabel.setVisible(true);
+    }
 }
