@@ -1,10 +1,19 @@
 #pragma once
 #include <JuceHeader.h>
+#include <vector>
 using namespace juce;
 using namespace std;
 
 class PlayerAudio
 {
+public:
+    enum MarkerType { Normal, PointA, PointB };
+    struct Marker
+    {
+        double position;
+        MarkerType type;
+    };
+
 public:
     PlayerAudio();
     ~PlayerAudio();
@@ -23,16 +32,30 @@ public:
     bool loop();
     void toggleMute();
     bool isMutedState() const;
-    void setSpeed(double speed); 
+    void setSpeed(double speed);
+    void setPointA(double pos);
+    void setPointB(double pos);
+    void toggleABLoop();
+    bool isABLooping() const;
+    void checkABLoop();
+    void addMarker(double pos, MarkerType type = Normal);
+    void deleteMarker(int index);
+    const vector<Marker>& getMarkers() const;
+
 
 private:
     AudioFormatManager formatManager;
     unique_ptr<AudioFormatReaderSource> readerSource;
     AudioTransportSource transportSource;
-    unique_ptr<ResamplingAudioSource> resamplingSource; 
+    unique_ptr<ResamplingAudioSource> resamplingSource;
     bool isMuted = false;
     float previousGain = 1.0f;
     bool looping = false;
+    double pointA = 0.0;
+    double pointB = 0.0;
+    bool ABLoopEnabled = false;
+
+    vector<Marker> markers;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 };

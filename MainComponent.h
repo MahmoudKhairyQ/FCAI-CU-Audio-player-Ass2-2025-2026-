@@ -17,13 +17,13 @@ public:
     void paint(Graphics& g) override;
 
 private:
-    PlayerGUI player1;  // Deck A
-    PlayerGUI player2;  // Deck B
-    
+    PlayerGUI player1;
+    PlayerGUI player2;
+
     Label deckALabel;
     Label deckBLabel;
     
-    bool mixingEnabled = true;  // Both decks play audio
+    bool mixingEnabled = true;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

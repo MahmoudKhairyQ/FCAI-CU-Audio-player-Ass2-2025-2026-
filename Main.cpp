@@ -27,16 +27,16 @@ private:
         MainWindow(String name)
             : DocumentWindow(name,
       Colours::lightgrey,
-   DocumentWindow::allButtons)
+    DocumentWindow::allButtons)
     {
- setUsingNativeTitleBar(true);
+    setUsingNativeTitleBar(true);
      setContentOwned(new MainComponent(), true);
-            centreWithSize(1400, 600);
+            centreWithSize(1400, 850);
       setVisible(true);
         }
 
         void closeButtonPressed() override
- {
+    {
      JUCEApplication::getInstance()->systemRequestedQuit();
         }
     };
