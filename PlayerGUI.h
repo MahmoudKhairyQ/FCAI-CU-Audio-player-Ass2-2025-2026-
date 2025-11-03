@@ -9,6 +9,7 @@ class PlayerGUI :
     public Button::Listener,
     public Slider::Listener,
     public Timer
+    public ListBoxModel
 {
 public:
     PlayerGUI();
@@ -20,6 +21,11 @@ public:
     void prepareToPlay(int samplesPerBlockExpected, double sampleRate);
     void getNextAudioBlock(const AudioSourceChannelInfo& bufferToFill);
     void releaseResources();
+     int getNumRows() override;
+    void paintListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected) override;
+    void listBoxItemClicked(int row, const MouseEvent& event) override;
+    void listBoxItemDoubleClicked(int row, const MouseEvent& event) override;
+    void selectedRowsChanged(int lastRowSelected) override;
 
 private:
     PlayerAudio playerAudio;
@@ -54,6 +60,25 @@ private:
     Label albumLabel;
     Label durationLabel;
     Label fileNameLabel;
+
+    TextButton addToPlaylistButton{ "Add to Playlist" };
+    TextButton prevTrackButton{ "Prev Track" };
+    TextButton nextTrackButton{ "Next Track" };
+    ListBox playlistBox;
+
+   struct PlaylistItem
+{
+    File file;
+    String title;
+    String artist;
+    double duration;
+};
+
+Array<PlaylistItem> playlist;
+int currentTrackIndex = -1;
+
+void updatePlaylist();
+void loadTrack(int index);
 
     // Event handlers
     void buttonClicked(Button* button) override;
