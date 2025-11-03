@@ -14,8 +14,16 @@ public:
     void getNextAudioBlock(const AudioSourceChannelInfo& bufferToFill) override;
     void releaseResources() override;
     void resized() override;
+    void paint(Graphics& g) override;
 
 private:
-    PlayerGUI player1;
+    PlayerGUI player1;  // Deck A
+    PlayerGUI player2;  // Deck B
+    
+    Label deckALabel;
+    Label deckBLabel;
+    
+    bool mixingEnabled = true;  // Both decks play audio
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };
