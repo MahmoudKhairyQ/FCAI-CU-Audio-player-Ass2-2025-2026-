@@ -5,6 +5,7 @@ using namespace std;
 PlayerAudio::PlayerAudio()
 {
     formatManager.registerBasicFormats();
+  resamplingSource = make_unique<ResamplingAudioSource>(&transportSource, false, 2);
 }
 
 PlayerAudio::~PlayerAudio()
@@ -14,17 +15,19 @@ PlayerAudio::~PlayerAudio()
 
 void PlayerAudio::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
-    transportSource.prepareToPlay(samplesPerBlockExpected, sampleRate);
+  transportSource.prepareToPlay(samplesPerBlockExpected, sampleRate);
+    resamplingSource->prepareToPlay(samplesPerBlockExpected, sampleRate);
 }
 
 void PlayerAudio::getNextAudioBlock(const AudioSourceChannelInfo& bufferToFill)
 {
-    transportSource.getNextAudioBlock(bufferToFill);
+    resamplingSource->getNextAudioBlock(bufferToFill);
 }
 
 void PlayerAudio::releaseResources()
 {
     transportSource.releaseResources();
+    resamplingSource->releaseResources();
 }
 
 bool PlayerAudio::loadFile(const File& file)
@@ -32,20 +35,17 @@ bool PlayerAudio::loadFile(const File& file)
     if (file.existsAsFile())
     {
         if (auto* reader = formatManager.createReaderFor(file))
-        {
-            // ?? Disconnect old source first
-            transportSource.stop();
+      {
+        transportSource.stop();
             transportSource.setSource(nullptr);
-            readerSource.reset();
+       readerSource.reset();
 
-            // Create new reader source
             readerSource = make_unique<AudioFormatReaderSource>(reader, true);
-            readerSource->setLooping(looping);
+     readerSource->setLooping(looping);
 
-            // Attach safely
             transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
             transportSource.start();
-        }
+  }
     }
     return true;
 }
@@ -80,9 +80,11 @@ double PlayerAudio::getLength() const
     return transportSource.getLengthInSeconds();
 }
 
-bool PlayerAudio::loop() {
+bool PlayerAudio::loop()
+{
     looping = !looping;
-    if (readerSource != nullptr) {
+    if (readerSource != nullptr)
+    {
         readerSource->setLooping(looping);
     }
     return looping;
@@ -90,10 +92,10 @@ bool PlayerAudio::loop() {
 
 void PlayerAudio::toggleMute()
 {
-    if (isMuted)
+ if (isMuted)
     {
         setGain(previousGain);
-        isMuted = false;
+    isMuted = false;
     }
     else
     {
@@ -106,4 +108,12 @@ void PlayerAudio::toggleMute()
 bool PlayerAudio::isMutedState() const
 {
     return isMuted;
+}
+
+void PlayerAudio::setSpeed(double speed)
+{
+    if (resamplingSource != nullptr)
+    {
+        resamplingSource->setResamplingRatio(speed);
+    }
 }
