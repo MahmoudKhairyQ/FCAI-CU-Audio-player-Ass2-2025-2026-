@@ -7,7 +7,8 @@ using namespace std;
 class PlayerGUI :
     public Component,
     public Button::Listener,
-    public Slider::Listener
+    public Slider::Listener,
+    public Timer
 {
 public:
     PlayerGUI();
@@ -35,12 +36,31 @@ private:
     TextButton muteButton{ "Mute" };
 
     Slider volumeSlider;
+    Slider speedSlider;
+    Slider positionSlider;  // Progress bar for seeking
+
+    // Time display labels
+    Label currentTimeLabel;
+    Label totalTimeLabel;
+
+    // Waveform display
+    AudioFormatManager formatManager;
+    AudioThumbnailCache thumbnailCache{ 5 };
+    AudioThumbnail audioThumbnail;
 
     unique_ptr<FileChooser> fileChooser;
 
     // Event handlers
     void buttonClicked(Button* button) override;
     void sliderValueChanged(Slider* slider) override;
+    void timerCallback() override;
+
+    // Helper methods
+    String formatTime(double seconds);
+    void updatePositionSlider();
+    void drawWaveform(Graphics& g, Rectangle<int> bounds);
+
+    bool isUpdatingPosition = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };
