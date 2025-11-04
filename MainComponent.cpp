@@ -7,7 +7,6 @@ MainComponent::MainComponent()
     addAndMakeVisible(player1);
     addAndMakeVisible(player2);
     
-    // Setup deck labels
     deckALabel.setText("DECK A", dontSendNotification);
     deckALabel.setFont(Font(24.0f, Font::bold));
     deckALabel.setJustificationType(Justification::centred);
@@ -20,8 +19,20 @@ MainComponent::MainComponent()
     deckBLabel.setColour(Label::textColourId, Colours::orange);
     addAndMakeVisible(deckBLabel);
     
-    // Increase window size to accommodate two players vertically
-    setSize(950, 800);
+    crossfaderSlider.setRange(-1.0, 1.0, 0.01);
+    crossfaderSlider.setValue(0.0);
+    crossfaderSlider.setSliderStyle(Slider::LinearHorizontal);
+    crossfaderSlider.setTextBoxStyle(Slider::TextBoxBelow, false, 60, 20);
+    crossfaderSlider.addListener(this);
+    addAndMakeVisible(crossfaderSlider);
+    
+    crossfaderLabel.setText("Crossfader", dontSendNotification);
+    crossfaderLabel.setFont(Font(16.0f, Font::bold));
+    crossfaderLabel.setJustificationType(Justification::centred);
+    crossfaderLabel.setColour(Label::textColourId, Colours::white);
+    addAndMakeVisible(crossfaderLabel);
+    
+    setSize(950, 850);
     setAudioChannels(0, 2);
 }
 
@@ -40,32 +51,45 @@ void MainComponent::getNextAudioBlock(const AudioSourceChannelInfo& bufferToFill
 {
     if (!mixingEnabled)
     {
-        // Only player2 (last player) audio plays
         player2.getNextAudioBlock(bufferToFill);
     }
     else
     {
-        // Mix both players
-        // Get player1's audio into a temporary buffer
-        AudioBuffer<float> tempBuffer(bufferToFill.buffer->getNumChannels(), 
-                                      bufferToFill.numSamples);
-        AudioSourceChannelInfo tempInfo(&tempBuffer, 0, bufferToFill.numSamples);
-     
-        // Get player1 audio
-        player1.getNextAudioBlock(tempInfo);
-  
-        // Get player2 audio directly into output
-        player2.getNextAudioBlock(bufferToFill);
+        AudioBuffer<float> tempBuffer1(bufferToFill.buffer->getNumChannels(), bufferToFill.numSamples);
+        AudioSourceChannelInfo tempInfo1(&tempBuffer1, 0, bufferToFill.numSamples);
         
-        // Mix player1 into the output
+        AudioBuffer<float> tempBuffer2(bufferToFill.buffer->getNumChannels(), bufferToFill.numSamples);
+        AudioSourceChannelInfo tempInfo2(&tempBuffer2, 0, bufferToFill.numSamples);
+        
+        player1.getNextAudioBlock(tempInfo1);
+        player2.getNextAudioBlock(tempInfo2);
+        
+        float crossfaderValue = (float)crossfaderSlider.getValue();
+        float gainA = 1.0f;
+        float gainB = 1.0f;
+        
+        if (crossfaderValue < 0.0f)
+        {
+            gainA = 1.0f + crossfaderValue;
+            gainB = 1.0f;
+        }
+        else
+        {
+            gainA = 1.0f;
+            gainB = 1.0f - crossfaderValue;
+        }
+        
         for (int channel = 0; channel < bufferToFill.buffer->getNumChannels(); ++channel)
         {
-            bufferToFill.buffer->addFrom(channel, 
-                                         bufferToFill.startSample, 
-                                         tempBuffer, 
-                                         channel, 
-                                         0, 
-                                         bufferToFill.numSamples);
+            bufferToFill.buffer->copyFrom(channel, bufferToFill.startSample, tempBuffer1, channel, 0, bufferToFill.numSamples);
+            bufferToFill.buffer->addFrom(channel, bufferToFill.startSample, tempBuffer2, channel, 0, bufferToFill.numSamples);
+            
+            for (int sample = 0; sample < bufferToFill.numSamples; ++sample)
+            {
+                float sampleA = tempBuffer1.getSample(channel, sample) * gainA;
+                float sampleB = tempBuffer2.getSample(channel, sample) * gainB;
+                bufferToFill.buffer->setSample(channel, bufferToFill.startSample + sample, sampleA + sampleB);
+            }
         }
     }
 }
@@ -80,7 +104,6 @@ void MainComponent::paint(Graphics& g)
 {
     g.fillAll(Colours::black);
     
-    // Draw separator line between decks
     int midY = getHeight() / 2;
     g.setColour(Colours::white);
     g.drawLine(0.0f, (float)midY, (float)getWidth(), (float)midY, 3.0f);
@@ -88,15 +111,27 @@ void MainComponent::paint(Graphics& g)
 
 void MainComponent::resized()
 {
-    // Split window into two equal vertical sections
     int playerHeight = getHeight() / 2;
     
-    // Deck A (top)
-    deckALabel.setBounds(0, 0, getWidth(), 30);
-    player1.setBounds(0, 30, getWidth(), playerHeight - 30);
+    int crossfaderHeight = 80;
+    int deckLabelHeight = 30;
+    int actualPlayerHeight = playerHeight - deckLabelHeight - crossfaderHeight / 2;
     
-    // Deck B (bottom)
+    deckALabel.setBounds(0, 0, getWidth(), deckLabelHeight);
+    player1.setBounds(0, deckLabelHeight, getWidth(), actualPlayerHeight);
+    
+    crossfaderLabel.setBounds(0, playerHeight - crossfaderHeight / 2, getWidth(), 20);
+    crossfaderSlider.setBounds(50, playerHeight - crossfaderHeight / 2 + 20, getWidth() - 100, 40);
+    
     int midY = getHeight() / 2;
-    deckBLabel.setBounds(0, midY, getWidth(), 30);
-    player2.setBounds(0, midY + 30, getWidth(), playerHeight - 30);
+    deckBLabel.setBounds(0, midY, getWidth(), deckLabelHeight);
+    player2.setBounds(0, midY + deckLabelHeight, getWidth(), actualPlayerHeight);
+}
+
+void MainComponent::sliderValueChanged(Slider* slider)
+{
+    if (slider == &crossfaderSlider)
+    {
+        repaint();
+    }
 }
