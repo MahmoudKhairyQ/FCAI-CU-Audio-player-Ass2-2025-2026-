@@ -23,7 +23,12 @@ private:
     Label deckALabel;
     Label deckBLabel;
     
+    Slider crossfaderSlider;
+    Label crossfaderLabel;
+    
     bool mixingEnabled = true;
+    
+    void sliderValueChanged(Slider* slider);
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };
