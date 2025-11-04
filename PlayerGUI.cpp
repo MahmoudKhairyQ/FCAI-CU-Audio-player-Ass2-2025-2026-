@@ -280,6 +280,9 @@ void PlayerGUI::buttonClicked(Button* button)
                 // Update total time label
                 double totalLength = playerAudio.getLength();
                 totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
+                
+                // Display metadata
+                displayMetadata(file);
                     
                 repaint();
             }
