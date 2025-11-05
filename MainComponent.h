@@ -4,7 +4,7 @@
 using namespace juce;
 using namespace std;
 
-class MainComponent : public AudioAppComponent
+class MainComponent : public AudioAppComponent, public Slider::Listener
 {
 public:
     MainComponent();
@@ -15,6 +15,8 @@ public:
     void releaseResources() override;
     void resized() override;
     void paint(Graphics& g) override;
+
+    void sliderValueChanged(Slider* slider) override;
 
 private:
     PlayerGUI player1;
@@ -27,8 +29,6 @@ private:
     Label crossfaderLabel;
     
     bool mixingEnabled = true;
-    
-    void sliderValueChanged(Slider* slider);
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };
