@@ -41,6 +41,7 @@ public:
     void addMarker(double pos, MarkerType type = Normal);
     void deleteMarker(int index);
     const vector<Marker>& getMarkers() const;
+    juce::File getCurrentFile() const;
 
 
 private:
@@ -56,6 +57,7 @@ private:
     bool ABLoopEnabled = false;
 
     vector<Marker> markers;
+    juce::File currentFile;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 };
