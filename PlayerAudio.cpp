@@ -44,6 +44,7 @@ bool PlayerAudio::loadFile(const File& file)
             readerSource->setLooping(looping);
 
             transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
+            currentFile = file;
         }
     }
     return true;
@@ -175,4 +176,9 @@ void PlayerAudio::deleteMarker(int index)
 const vector<PlayerAudio::Marker>& PlayerAudio::getMarkers() const
 {
     return markers;
+}
+
+juce::File PlayerAudio::getCurrentFile() const
+{
+    return currentFile;
 }
