@@ -109,5 +109,10 @@ private:
 
     bool isUpdatingPosition = false;
 
+    void saveLastSession();
+    void loadLastSession();
+    File getSessionFile() const;
+    int sessionSaveCounter = 0;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };
