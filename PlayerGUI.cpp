@@ -678,21 +678,16 @@ void PlayerGUI::loadLastSession()
     if (!file.existsAsFile())
         return;
 
-    // Load file into player
     playerAudio.loadFile(file);
 
-    // Load audio thumbnail for waveform display
     audioThumbnail.clear();
     audioThumbnail.setSource(new FileInputSource(file));
 
-    // Update total time label
     double totalLength = playerAudio.getLength();
     totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
 
-    // Display metadata
     displayMetadata(file);
 
-    // Restore position (clamped)
     double position = 0.0;
     if (posVar.isDouble() || posVar.isInt())
         position = (double)posVar;
