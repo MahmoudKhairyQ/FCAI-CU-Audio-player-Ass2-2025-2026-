@@ -27,8 +27,7 @@ public:
     void paintListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected) override;
     void selectedRowsChanged(int lastRowSelected) override;
 
-
-    // Playlist functions (renamed to avoid conflict)
+    // Playlist functions
     int getNumPlaylistRows();
     void paintPlaylistListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected);
     void selectedPlaylistRowsChanged(int lastRowSelected);
@@ -46,7 +45,8 @@ private:
 
     // ===== GUI elements =====
     TextButton loadButton{ "Load File" };
-    TextButton startButton{ "Start" };
+    TextButton startButton{ "Play" };
+    TextButton pauseButton{ "Pause" };
     TextButton stopButton{ "Stop" };
     TextButton goToStartButton{ "|<<" };
     TextButton EndButton{ ">>|" };
@@ -108,6 +108,7 @@ private:
     void loadTrack(int index);
 
     bool isUpdatingPosition = false;
+    bool isPlaying = false;
 
     void saveLastSession();
     void loadLastSession();
