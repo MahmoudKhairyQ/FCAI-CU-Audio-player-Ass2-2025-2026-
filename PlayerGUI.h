@@ -22,20 +22,19 @@ public:
     void getNextAudioBlock(const AudioSourceChannelInfo& bufferToFill);
     void releaseResources();
 
-    // Marker list handling
     int getNumRows() override;
     void paintListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected) override;
     void selectedRowsChanged(int lastRowSelected) override;
-
-    // Playlist functions
-    int getNumPlaylistRows();
-    void paintPlaylistListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected);
-    void selectedPlaylistRowsChanged(int lastRowSelected);
     void listBoxItemClicked(int row, const MouseEvent& event) override;
     void listBoxItemDoubleClicked(int row, const MouseEvent& event) override;
 
+    int getNumPlaylistRows();
+    void paintPlaylistListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected);
+    void selectedPlaylistRowsChanged(int lastRowSelected);
+    void playlistItemClicked(int row, const MouseEvent& event);
+    void playlistItemDoubleClicked(int row, const MouseEvent& event);
+
 private:
-    // ===== Audio logic =====
     PlayerAudio playerAudio;
     AudioFormatManager formatManager;
     AudioThumbnailCache thumbnailCache{ 5 };
@@ -43,7 +42,6 @@ private:
 
     unique_ptr<FileChooser> fileChooser;
 
-    // ===== GUI elements =====
     TextButton loadButton{ "Load File" };
     TextButton startButton{ "Play" };
     TextButton pauseButton{ "Pause" };
@@ -70,36 +68,60 @@ private:
     Label currentTimeLabel;
     Label totalTimeLabel;
 
-    // Metadata labels
     Label titleLabel;
     Label artistLabel;
     Label albumLabel;
     Label durationLabel;
     Label fileNameLabel;
 
-    // ===== Lists =====
     ListBox playlistBox;
     ListBox markerList;
 
-    // ===== Data structures =====
-    struct PlaylistItem 
+    struct PlaylistItem
     {
         File file{};
         String title{};
         String artist{};
-        double duration{0.0};
+        double duration{ 0.0 };
     };
 
     Array<PlaylistItem> playlist;
     int currentTrackIndex = -1;
     int selectedMarkerIndex = -1;
 
-    // ===== Methods =====
+    struct PlaylistModel : public ListBoxModel
+    {
+        PlaylistModel(PlayerGUI* owner) : owner(owner) {}
+        PlayerGUI* owner = nullptr;
+
+        int getNumRows() override { return owner ? owner->getNumPlaylistRows() : 0; }
+        void paintListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected) override
+        {
+            if (owner) owner->paintPlaylistListBoxItem(rowNumber, g, width, height, rowIsSelected);
+        }
+
+        void selectedRowsChanged(int lastRowSelected) override
+        {
+            if (owner) owner->selectedPlaylistRowsChanged(lastRowSelected);
+        }
+
+        void listBoxItemClicked(int row, const MouseEvent& event) override
+        {
+            if (owner) owner->playlistItemClicked(row, event);
+        }
+
+        void listBoxItemDoubleClicked(int row, const MouseEvent& event) override
+        {
+            if (owner) owner->playlistItemDoubleClicked(row, event);
+        }
+    };
+
+    unique_ptr<PlaylistModel> playlistModel;
+
     void buttonClicked(Button* button) override;
     void sliderValueChanged(Slider* slider) override;
     void timerCallback() override;
 
-    // Helpers
     void drawWaveform(Graphics& g, Rectangle<int> bounds);
     void updatePositionSlider();
     String formatTime(double seconds);
@@ -107,13 +129,12 @@ private:
     void updatePlaylist();
     void loadTrack(int index);
 
-    bool isUpdatingPosition = false;
-    bool isPlaying = false;
-
     void saveLastSession();
     void loadLastSession();
     File getSessionFile() const;
-    int sessionSaveCounter = 0;
+
+    bool isUpdatingPosition = false;
+    bool isPlaying = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };

@@ -8,24 +8,28 @@ PlayerGUI::PlayerGUI()
 {
     formatManager.registerBasicFormats();
 
-    for (auto* btn : { &loadButton, &startButton, &pauseButton, &stopButton, &prevButton, &nextButton, &loopButton, &muteButton, &goToStartButton, &EndButton, &setAButton ,&setBButton, &ABLoopButton, & addMarkerButton, &deleteMarkerButton, &addToPlaylistButton, &prevTrackButton, &nextTrackButton })
+    playlistModel = make_unique<PlaylistModel>(this);
+
+    for (auto* btn : { &loadButton, &startButton, &pauseButton, &stopButton, &prevButton, &nextButton,
+                       &loopButton, &muteButton, &goToStartButton, &EndButton, &setAButton, &setBButton,
+                       &ABLoopButton, &addMarkerButton, &deleteMarkerButton, &addToPlaylistButton,
+                       &prevTrackButton, &nextTrackButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
     }
 
-    volumeSlider.setRange(0.0, 5.0, 0.01);  
-    volumeSlider.setValue(1.0);  
+    volumeSlider.setRange(0.0, 5.0, 0.01);
+    volumeSlider.setValue(1.0);
     volumeSlider.addListener(this);
     addAndMakeVisible(volumeSlider);
-    
-    speedSlider.setRange(0.5, 2.0, 0.01);   
-    speedSlider.setValue(1.0);  
+
+    speedSlider.setRange(0.5, 2.0, 0.01);
+    speedSlider.setValue(1.0);
     speedSlider.setTextValueSuffix("x");
     speedSlider.addListener(this);
     addAndMakeVisible(speedSlider);
 
-    // (progress bar)
     positionSlider.setRange(0.0, 1.0, 0.001);
     positionSlider.setValue(0.0);
     positionSlider.setSliderStyle(Slider::LinearHorizontal);
@@ -33,7 +37,6 @@ PlayerGUI::PlayerGUI()
     positionSlider.addListener(this);
     addAndMakeVisible(positionSlider);
 
-    // time labels
     currentTimeLabel.setText("0:00", dontSendNotification);
     currentTimeLabel.setJustificationType(Justification::centredLeft);
     addAndMakeVisible(currentTimeLabel);
@@ -62,13 +65,11 @@ PlayerGUI::PlayerGUI()
     deleteMarkerButton.addListener(this);
     addAndMakeVisible(deleteMarkerButton);
 
-    playlistBox.setModel(this);
+    playlistBox.setModel(playlistModel.get());
     playlistBox.setRowHeight(25);
     addAndMakeVisible(playlistBox);
 
-    //  timer for updating position (30 fps)
     startTimerHz(30);
-
     loadLastSession();
 }
 
@@ -107,7 +108,6 @@ void PlayerGUI::resized()
     markerList.setBounds(getWidth() - 180, 20, 160, 300);
     deleteMarkerButton.setBounds(getWidth() - 740, 180, 160, 40);
 
-    // ===== Metadata labels =====
     int metaY = 260;
     int metaHeight = 20;
     int metaWidth = getWidth() - 240;
@@ -121,8 +121,7 @@ void PlayerGUI::resized()
     addToPlaylistButton.setBounds(730, 185, 140, 30);
     prevTrackButton.setBounds(880, 163, 100, 30);
     nextTrackButton.setBounds(880, 198, 100, 30);
-    
-    // Playlist box position
+
     playlistBox.setBounds(20, 350, getWidth() - 40, 150);
 }
 
@@ -150,7 +149,6 @@ void PlayerGUI::paint(Graphics& g)
     g.drawText("Speed", 20, 120, 100, 20, Justification::left);
     g.drawText("Progress", 20, 175, 100, 20, Justification::left);
 
-    //  waveform display
     Rectangle<int> waveformBounds(20, 260, getWidth() - 210, 120);
     drawWaveform(g, waveformBounds);
 }
@@ -159,48 +157,44 @@ void PlayerGUI::drawWaveform(Graphics& g, Rectangle<int> bounds)
 {
     g.setColour(Colours::black);
     g.fillRect(bounds);
-
     g.setColour(Colours::grey);
     g.drawRect(bounds, 1);
 
-    if (audioThumbnail.getTotalLength() > 0.0)
+    double totalLength = audioThumbnail.getTotalLength();
+
+    if (totalLength > 0.0)
     {
         g.setColour(Colours::lightblue);
-        audioThumbnail.drawChannels(g, bounds.reduced(2), 0.0, audioThumbnail.getTotalLength(), 1.0f);
+        audioThumbnail.drawChannels(g, bounds.reduced(2), 0.0, totalLength, 1.0f);
 
         double currentPos = playerAudio.getPosition();
-        double totalLength = playerAudio.getLength();
 
         if (totalLength > 0.0)
         {
             float relativePos = (float)(currentPos / totalLength);
             int xPos = bounds.getX() + (int)(relativePos * bounds.getWidth());
-
             g.setColour(Colours::red);
             g.drawLine((float)xPos, (float)bounds.getY(), (float)xPos, (float)bounds.getBottom(), 2.0f);
         }
 
         const auto& markers = playerAudio.getMarkers();
-        for (int i = 0; i < markers.size(); ++i)
+        for (int i = 0; i < (int)markers.size(); ++i)
         {
-            double totalLength = playerAudio.getLength();
-            if (totalLength > 0.0)
-            {
-                float relPos = (float)(markers[i].position / totalLength);
-                int x = bounds.getX() + (int)(relPos * bounds.getWidth());
+            double mpos = markers[i].position;
+            if (totalLength <= 0.0) continue;
+            float relPos = (float)(mpos / totalLength);
+            int x = bounds.getX() + (int)(relPos * bounds.getWidth());
 
-                if (markers[i].type == PlayerAudio::PointA)
-                    g.setColour(Colours::green);
-                else if (markers[i].type == PlayerAudio::PointB)
-                    g.setColour(Colours::red);
-                else
-                    g.setColour(Colours::yellow);
+            if (markers[i].type == PlayerAudio::PointA)
+                g.setColour(Colours::green);
+            else if (markers[i].type == PlayerAudio::PointB)
+                g.setColour(Colours::red);
+            else
+                g.setColour(Colours::yellow);
 
-                g.fillEllipse((float)x - 3.0f, (float)bounds.getCentreY() - 3.0f, 6.0f, 6.0f);
-
-                g.setColour(Colours::white);
-                g.drawText(String(i + 1), x + 5, bounds.getY() + 5, 20, 20, Justification::centredLeft);
-            }
+            g.fillEllipse((float)x - 3.0f, (float)bounds.getCentreY() - 3.0f, 6.0f, 6.0f);
+            g.setColour(Colours::white);
+            g.drawText(String(i + 1), x + 5, bounds.getY() + 5, 20, 20, Justification::centredLeft);
         }
     }
     else
@@ -210,56 +204,148 @@ void PlayerGUI::drawWaveform(Graphics& g, Rectangle<int> bounds)
     }
 }
 
-
-int PlayerGUI::getNumRows() 
+int PlayerGUI::getNumRows()
 {
-    return (int)playerAudio.getMarkers().size(); 
+    return (int)playerAudio.getMarkers().size();
 }
 
 void PlayerGUI::paintListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected)
 {
-    if (rowIsSelected)
-        g.fillAll(juce::Colours::darkgrey);
-    else
-        g.fillAll(juce::Colours::black);
+    g.fillAll(rowIsSelected ? Colours::darkgrey : Colours::black);
 
     const auto& markers = playerAudio.getMarkers();
-
     if (rowNumber >= 0 && rowNumber < (int)markers.size())
     {
         auto marker = markers[rowNumber];
-        double timeSec = marker.position;
-
-        juce::String label;
-        if (marker.type == PlayerAudio::PointA)
-            label = "Point A";
-        else if (marker.type == PlayerAudio::PointB)
-            label = "Point B";
-        else
-            label = "Marker " + juce::String(rowNumber + 1);
-
-        g.setColour(juce::Colours::white);
+        String label = (marker.type == PlayerAudio::PointA ? "Point A"
+            : marker.type == PlayerAudio::PointB ? "Point B"
+            : "Marker " + String(rowNumber + 1));
+        g.setColour(Colours::white);
         g.setFont(15.0f);
-        g.drawText(label + " (" + formatTime(timeSec) + ")",
-            8, 0, width - 10, height, juce::Justification::centredLeft);
+        g.drawText(label + " (" + formatTime(marker.position) + ")", 8, 0, width - 10, height, Justification::centredLeft);
     }
 
-    g.setColour(juce::Colours::grey);
+    g.setColour(Colours::grey);
     g.drawLine(0, (float)height - 1, (float)width, (float)height - 1);
 }
 
 void PlayerGUI::selectedRowsChanged(int lastRowSelected)
 {
-    selectedMarkerIndex = lastRowSelected;
-    const auto& markers = playerAudio.getMarkers();
-    if (selectedMarkerIndex >= 0 && selectedMarkerIndex < (int)markers.size())
+    if (lastRowSelected >= 0 && lastRowSelected < (int)playerAudio.getMarkers().size())
     {
-        playerAudio.setPosition(markers[selectedMarkerIndex].position);
-        updatePositionSlider();
-        repaint();
+        selectedMarkerIndex = lastRowSelected;
+
+        File curFile = playerAudio.getCurrentFile();
+        if (!curFile.existsAsFile()) return;
+
+        double pos = playerAudio.getMarkers()[selectedMarkerIndex].position;
+        double len = playerAudio.getLength();
+        if (pos >= 0.0 && pos <= len)
+        {
+            playerAudio.setPosition(pos);
+            updatePositionSlider();
+            repaint();
+        }
+    }
+    else
+    {
+        selectedMarkerIndex = -1;
     }
 }
 
+
+void PlayerGUI::listBoxItemClicked(int row, const MouseEvent&)
+{
+    const auto& markers = playerAudio.getMarkers();
+    if (row >= 0 && row < (int)markers.size())
+    {
+        selectedMarkerIndex = row;
+
+        File curFile = playerAudio.getCurrentFile();
+        if (!curFile.existsAsFile()) return;
+
+        double pos = markers[row].position;
+        double len = playerAudio.getLength();
+        if (pos >= 0.0 && pos <= len)
+        {
+            playerAudio.setPosition(pos);
+            updatePositionSlider();
+            markerList.selectRow(row);
+            markerList.repaint();
+        }
+    }
+}
+
+void PlayerGUI::listBoxItemDoubleClicked(int row, const MouseEvent&)
+{
+    const auto& markers = playerAudio.getMarkers();
+    if (row >= 0 && row < (int)markers.size())
+    {
+        File curFile = playerAudio.getCurrentFile();
+        if (!curFile.existsAsFile()) return;
+
+        double pos = markers[row].position;
+        double len = playerAudio.getLength();
+        if (pos >= 0.0 && pos <= len)
+        {
+            playerAudio.setPosition(pos);
+            playerAudio.play();
+            isPlaying = true;
+            updatePositionSlider();
+        }
+    }
+}
+
+int PlayerGUI::getNumPlaylistRows()
+{
+    return playlist.size();
+}
+
+void PlayerGUI::paintPlaylistListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected)
+{
+    if (rowNumber >= playlist.size())
+        return;
+
+    auto& item = playlist.getReference(rowNumber);
+    if (rowIsSelected)
+        g.fillAll(Colours::lightblue);
+    else
+        g.fillAll(rowNumber % 2 == 0 ? Colours::darkgrey : Colours::grey);
+
+    g.setColour(Colours::white);
+    g.setFont(14.0f);
+
+    String trackInfo;
+    if (item.artist != "Unknown Artist")
+        trackInfo = item.title + " - " + item.artist;
+    else
+        trackInfo = item.title;
+
+    g.drawText(String(rowNumber + 1) + ". " + trackInfo, 10, 0, width - 60, height, Justification::left);
+    g.drawText(formatTime(item.duration), width - 50, 0, 40, height, Justification::right);
+}
+
+void PlayerGUI::selectedPlaylistRowsChanged(int lastRowSelected)
+{
+    if (lastRowSelected >= 0 && lastRowSelected < playlist.size())
+        loadTrack(lastRowSelected);
+}
+
+void PlayerGUI::playlistItemClicked(int row, const MouseEvent&)
+{
+    if (row >= 0 && row < playlist.size())
+        loadTrack(row);
+}
+
+void PlayerGUI::playlistItemDoubleClicked(int row, const MouseEvent&)
+{
+    if (row >= 0 && row < playlist.size())
+    {
+        loadTrack(row);
+        playerAudio.play();
+        isPlaying = true;
+    }
+}
 
 void PlayerGUI::buttonClicked(Button* button)
 {
@@ -267,47 +353,44 @@ void PlayerGUI::buttonClicked(Button* button)
     {
         fileChooser = make_unique<FileChooser>(
             "Select an audio file...",
-        File{},
-        "*.wav;*.mp3;*.aiff;*.flac");
+            File{},
+            "*.wav;*.mp3;*.aiff;*.flac");
 
         fileChooser->launchAsync(
-        FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
-        [this](const FileChooser& fc)
-        {
-            auto file = fc.getResult();
-            if (file.existsAsFile())
+            FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
+            [this](const FileChooser& fc)
             {
-                playerAudio.loadFile(file);
+                auto f = fc.getResult();
+                if (!f.existsAsFile()) return;
+                if (!playerAudio.loadFile(f)) return;
 
-                // Load audio thumbnail for waveform display
                 audioThumbnail.clear();
-                audioThumbnail.setSource(new FileInputSource(file));
+                audioThumbnail.setSource(new FileInputSource(f));
 
-                // Update total time label
                 double totalLength = playerAudio.getLength();
                 totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
-                
-                // Display metadata
-                displayMetadata(file);
-                    
+
+                displayMetadata(f);
+
+                while (!playerAudio.getMarkers().empty())
+                    playerAudio.deleteMarker(0);
+
+                markerList.updateContent();
+                markerList.repaint();
                 repaint();
             }
-        }
         );
     }
-    
     else if (button == &startButton)
     {
         playerAudio.play();
         isPlaying = true;
     }
-    
     else if (button == &pauseButton)
     {
         playerAudio.stop();
         isPlaying = false;
     }
-    
     else if (button == &stopButton)
     {
         playerAudio.stop();
@@ -315,7 +398,6 @@ void PlayerGUI::buttonClicked(Button* button)
         isPlaying = false;
         updatePositionSlider();
     }
-    
     else if (button == &prevButton)
     {
         double Position = playerAudio.getPosition();
@@ -323,7 +405,6 @@ void PlayerGUI::buttonClicked(Button* button)
         playerAudio.setPosition(Position);
         updatePositionSlider();
     }
-    
     else if (button == &nextButton)
     {
         double Position = playerAudio.getPosition();
@@ -332,89 +413,71 @@ void PlayerGUI::buttonClicked(Button* button)
         playerAudio.setPosition(Position);
         updatePositionSlider();
     }
-    
     else if (button == &goToStartButton)
     {
         playerAudio.setPosition(0.0);
         updatePositionSlider();
     }
-    
     else if (button == &EndButton)
     {
         double length = playerAudio.getLength();
         playerAudio.setPosition(length);
         updatePositionSlider();
     }
-    
     else if (button == &muteButton)
     {
         playerAudio.toggleMute();
-
-        if (playerAudio.isMutedState())
-        {
-            muteButton.setButtonText("Unmute");
-        }
-        else
-        {
-            muteButton.setButtonText("Mute");
-        }
+        muteButton.setButtonText(playerAudio.isMutedState() ? "Unmute" : "Mute");
     }
-    
     else if (button == &loopButton)
     {
         if (playerAudio.loop())
-        {
             loopButton.setButtonText("Loop : on");
-        }
         else
-        {
             loopButton.setButtonText("Loop : off");
-        }
     }
-    
     else if (button == &setAButton)
     {
         playerAudio.setPointA(playerAudio.getPosition());
         markerList.updateContent();
         markerList.repaint();
     }
-    
     else if (button == &setBButton)
     {
         playerAudio.setPointB(playerAudio.getPosition());
         markerList.updateContent();
         markerList.repaint();
     }
-    
     else if (button == &ABLoopButton)
     {
         playerAudio.toggleABLoop();
         ABLoopButton.setButtonText(playerAudio.isABLooping() ? "A-B Loop: ON" : "A-B Loop: OFF");
     }
-    
     else if (button == &addMarkerButton)
     {
         double currentPos = playerAudio.getPosition();
         playerAudio.addMarker(currentPos);
-
         markerList.updateContent();
         markerList.repaint();
-
         repaint();
     }
-
     else if (button == &deleteMarkerButton)
     {
-        if (selectedMarkerIndex >= 0)
+        if (selectedMarkerIndex >= 0 && selectedMarkerIndex < (int)playerAudio.getMarkers().size())
         {
             playerAudio.deleteMarker(selectedMarkerIndex);
 
-            markerList.updateContent();
+            selectedMarkerIndex = -1;
             markerList.deselectAllRows();
+            markerList.updateContent();
             markerList.repaint();
 
-            selectedMarkerIndex = -1;
+            updatePositionSlider();
             repaint();
+        }
+        else
+        {
+            DBG("No marker selected to delete");
         }
     }
 
@@ -430,33 +493,32 @@ void PlayerGUI::buttonClicked(Button* button)
             [this](const FileChooser& fc)
             {
                 auto results = fc.getResults();
-                for (auto file : results)
+                for (auto f : results)
                 {
-                    if (file.existsAsFile())
+                    if (!f.existsAsFile()) continue;
+
+                    PlaylistItem item;
+                    item.file = f;
+                    item.title = f.getFileNameWithoutExtension();
+
+                    if (auto* reader = formatManager.createReaderFor(f))
                     {
-                        PlaylistItem item;
-                        item.file = file;
-                        item.title = file.getFileNameWithoutExtension();
-
-                        if (auto* reader = formatManager.createReaderFor(file))
-                        {
-                            item.artist = reader->metadataValues.getValue("Artist", "Unknown Artist");
-                            item.duration = reader->lengthInSamples / reader->sampleRate;
-                            delete reader;
-                        }
-                        else
-                        {
-                            item.artist = "Unknown Artist";
-                            item.duration = 0.0;
-                        }
-
-                        playlist.add(item);
+                        item.artist = reader->metadataValues.getValue("Artist", "Unknown Artist");
+                        item.duration = reader->lengthInSamples / reader->sampleRate;
+                        delete reader;
                     }
+                    else
+                    {
+                        item.artist = "Unknown Artist";
+                        item.duration = 0.0;
+                    }
+
+                    playlist.add(item);
                 }
                 updatePlaylist();
                 saveLastSession();
             });
-            }
+    }
     else if (button == &prevTrackButton)
     {
         if (playlist.size() > 0)
@@ -464,7 +526,7 @@ void PlayerGUI::buttonClicked(Button* button)
             currentTrackIndex = (currentTrackIndex - 1 + playlist.size()) % playlist.size();
             loadTrack(currentTrackIndex);
         }
-        }
+    }
     else if (button == &nextTrackButton)
     {
         if (playlist.size() > 0)
@@ -472,11 +534,10 @@ void PlayerGUI::buttonClicked(Button* button)
             currentTrackIndex = (currentTrackIndex + 1) % playlist.size();
             loadTrack(currentTrackIndex);
         }
-        }
+    }
 }
 
-
-void PlayerGUI::sliderValueChanged(juce::Slider* slider)
+void PlayerGUI::sliderValueChanged(Slider* slider)
 {
     if (slider == &volumeSlider)
     {
@@ -484,7 +545,7 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
     }
     else if (slider == &speedSlider)
     {
-      playerAudio.setSpeed(slider->getValue());
+        playerAudio.setSpeed(slider->getValue());
     }
     else if (slider == &positionSlider && !isUpdatingPosition)
     {
@@ -514,6 +575,10 @@ void PlayerGUI::updatePositionSlider()
         isUpdatingPosition = false;
         currentTimeLabel.setText(formatTime(current), dontSendNotification);
     }
+    else
+    {
+        currentTimeLabel.setText("0:00", dontSendNotification);
+    }
 }
 
 String PlayerGUI::formatTime(double seconds)
@@ -521,7 +586,6 @@ String PlayerGUI::formatTime(double seconds)
     int totalSeconds = (int)seconds;
     int minutes = totalSeconds / 60;
     int secs = totalSeconds % 60;
-
     return String(minutes) + ":" + String(secs).paddedLeft('0', 2);
 }
 
@@ -579,77 +643,31 @@ void PlayerGUI::updatePlaylist()
 
 void PlayerGUI::loadTrack(int index)
 {
-    if (index >= 0 && index < playlist.size())
+    if (index < 0 || index >= playlist.size()) return;
+
+    File fileToLoad = playlist.getReference(index).file;
+    if (fileToLoad == playerAudio.getCurrentFile())
     {
-        auto& item = playlist.getReference(index);
-        playerAudio.loadFile(item.file);
-
-        audioThumbnail.clear();
-        audioThumbnail.setSource(new FileInputSource(item.file));
-
-        double totalLength = playerAudio.getLength();
-        totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
-
         currentTrackIndex = index;
         playlistBox.selectRow(index);
-
-        displayMetadata(item.file);
-        repaint();
-        saveLastSession();
-    }
-}
-
-int PlayerGUI::getNumPlaylistRows()
-{
-    return playlist.size();
-}
-
-void PlayerGUI::paintPlaylistListBoxItem(int rowNumber, Graphics& g, int width, int height, bool rowIsSelected)
-{
-    if (rowNumber >= playlist.size())
         return;
-
-    auto& item = playlist.getReference(rowNumber);
-
-    if (rowIsSelected)
-        g.fillAll(Colours::lightblue);
-    else
-        g.fillAll(rowNumber % 2 == 0 ? Colours::darkgrey : Colours::grey);
-
-    g.setColour(Colours::white);
-    g.setFont(14.0f);
-
-    String trackInfo;
-    if (item.artist != "Unknown Artist")
-        trackInfo = item.title + " - " + item.artist;
-    else
-        trackInfo = item.title;
-
-    g.drawText(String(rowNumber + 1) + ". " + trackInfo, 10, 0, width - 60, height, Justification::left);
-    g.drawText(formatTime(item.duration), width - 50, 0, 40, height, Justification::right);
-}
-
-void PlayerGUI::selectedPlaylistRowsChanged(int lastRowSelected)
-{
-    currentTrackIndex = lastRowSelected;
-    if (currentTrackIndex >= 0 && currentTrackIndex < playlist.size())
-    {
-        loadTrack(currentTrackIndex);
     }
-}
 
-void PlayerGUI::listBoxItemClicked(int row, const MouseEvent& event)
-{
-    loadTrack(row);
-}
+    if (!playerAudio.loadFile(fileToLoad)) return;
 
-void PlayerGUI::listBoxItemDoubleClicked(int row, const MouseEvent& event)
-{
-    loadTrack(row);
-    playerAudio.play();
-    isPlaying = true;
-}
+    audioThumbnail.clear();
+    audioThumbnail.setSource(new FileInputSource(fileToLoad));
 
+    double totalLength = playerAudio.getLength();
+    totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
+
+    currentTrackIndex = index;
+    playlistBox.selectRow(index);
+
+    displayMetadata(fileToLoad);
+    repaint();
+    saveLastSession();
+}
 
 File PlayerGUI::getSessionFile() const
 {
@@ -668,8 +686,7 @@ void PlayerGUI::saveLastSession()
     obj->setProperty("path", currentFile.getFullPathName());
     obj->setProperty("position", playerAudio.getPosition());
 
-    // Save playlist
-    var playlistArray;
+    Array<var> playlistArray;
     for (auto& item : playlist)
     {
         auto* itemObj = new DynamicObject();
@@ -677,9 +694,9 @@ void PlayerGUI::saveLastSession()
         itemObj->setProperty("title", item.title);
         itemObj->setProperty("artist", item.artist);
         itemObj->setProperty("duration", item.duration);
-        playlistArray.append(var(itemObj));
+        playlistArray.add(var(itemObj));
     }
-    obj->setProperty("playlist", playlistArray);
+    obj->setProperty("playlist", var(playlistArray));
     obj->setProperty("currentTrack", currentTrackIndex);
 
     var v(obj);
@@ -700,54 +717,43 @@ void PlayerGUI::loadLastSession()
     if (!parsed.isObject())
         return;
 
-    // Load playlist
     var playlistVar = parsed.getProperty("playlist", var());
     if (playlistVar.isArray())
     {
         playlist.clear();
-        auto* playlistArray = playlistVar.getArray();
-        for (auto& itemVar : *playlistArray)
+        auto* arr = playlistVar.getArray();
+        for (auto& itemVar : *arr)
         {
             if (itemVar.isObject())
             {
                 PlaylistItem item;
-                String path = itemVar.getProperty("path", "");
+                String path = itemVar["path"].toString();
                 item.file = File(path);
-                item.title = itemVar.getProperty("title", item.file.getFileNameWithoutExtension());
-                item.artist = itemVar.getProperty("artist", "Unknown Artist");
-                item.duration = itemVar.getProperty("duration", 0.0);
-                
-                if (item.file.existsAsFile())
-                {
-                    playlist.add(item);
-                }
+                item.title = itemVar["title"].toString();
+                item.artist = itemVar["artist"].toString();
+                item.duration = (double)itemVar["duration"];
+                if (item.file.existsAsFile()) playlist.add(item);
             }
         }
         updatePlaylist();
     }
 
     var currentTrackVar = parsed.getProperty("currentTrack", var());
-    if (currentTrackVar.isInt())
+    if (currentTrackVar.isDouble() || currentTrackVar.isInt())
     {
-        currentTrackIndex = (int)currentTrackVar;
-        if (currentTrackIndex >= 0 && currentTrackIndex < playlist.size())
-        {
-            loadTrack(currentTrackIndex);
-        }
+        int idx = (int)currentTrackVar;
+        if (idx >= 0 && idx < playlist.size())
+            loadTrack(idx);
     }
 
     var pathVar = parsed.getProperty("path", var());
     var posVar = parsed.getProperty("position", var());
-
-    if (!pathVar.isString())
-        return;
+    if (!pathVar.isString()) return;
 
     String path = pathVar.toString();
     File file(path);
-    if (!file.existsAsFile())
-        return;
-
-    playerAudio.loadFile(file);
+    if (!file.existsAsFile()) return;
+    if (!playerAudio.loadFile(file)) return;
 
     audioThumbnail.clear();
     audioThumbnail.setSource(new FileInputSource(file));
@@ -758,9 +764,7 @@ void PlayerGUI::loadLastSession()
     displayMetadata(file);
 
     double position = 0.0;
-    if (posVar.isDouble() || posVar.isInt())
-        position = (double)posVar;
-
+    if (posVar.isDouble() || posVar.isInt()) position = (double)posVar;
     position = jlimit(0.0, playerAudio.getLength(), position);
     playerAudio.setPosition(position);
     updatePositionSlider();
