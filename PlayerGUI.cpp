@@ -68,11 +68,14 @@ PlayerGUI::PlayerGUI()
 
     //  timer for updating position (30 fps)
     startTimerHz(30);
+
+	loadLastSession();
 }
 
 PlayerGUI::~PlayerGUI()
 {
     stopTimer();
+	saveLastSession();
 }
 
 void PlayerGUI::resized()
@@ -95,13 +98,13 @@ void PlayerGUI::resized()
     currentTimeLabel.setBounds(20, 195, 80, 20);
     totalTimeLabel.setBounds(getWidth() - 300, 195, 80, 20);
 
-    setAButton.setBounds(20, 400, 80, 40);
-    setBButton.setBounds(110, 400, 80, 40);
-    ABLoopButton.setBounds(200, 400, 120, 40);
-    addMarkerButton.setBounds(330, 400, 120, 40);
+    setAButton.setBounds(120, 180, 80, 40);
+    setBButton.setBounds(210, 180, 80, 40);
+    ABLoopButton.setBounds(300, 180, 120, 40);
+    addMarkerButton.setBounds(430, 180, 120, 40);
 
     markerList.setBounds(getWidth() - 180, 20, 160, 300);
-    deleteMarkerButton.setBounds(getWidth() - 180, 330, 160, 40);
+    deleteMarkerButton.setBounds(getWidth() - 740, 180, 160, 40);
 
     // ===== Metadata labels =====
     int metaY = 260;
@@ -114,10 +117,10 @@ void PlayerGUI::resized()
     durationLabel.setBounds(20, metaY + 75, metaWidth, metaHeight);
     fileNameLabel.setBounds(20, metaY + 100, metaWidth, metaHeight);
 
-    addToPlaylistButton.setBounds(20, 460, 140, 30);
-    prevTrackButton.setBounds(170, 460, 100, 30);
-    nextTrackButton.setBounds(280, 460, 100, 30);
-    playlistBox.setBounds(20, 500, getWidth() - 40, 150);
+    addToPlaylistButton.setBounds(730, 185, 140, 30);
+    prevTrackButton.setBounds(880, 163, 100, 30);
+    nextTrackButton.setBounds(880, 198, 100, 30);
+    //playlistBox.setBounds(20, 10, getWidth() - 40, 150);
 }
 
 void PlayerGUI::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
@@ -574,6 +577,7 @@ void PlayerGUI::loadTrack(int index)
 
         displayMetadata(item.file);
         repaint();
+		saveLastSession();
     }
 }
 
@@ -625,4 +629,76 @@ void PlayerGUI::listBoxItemDoubleClicked(int row, const MouseEvent& event)
 {
     loadTrack(row);
     playerAudio.play();
+}
+
+
+File PlayerGUI::getSessionFile() const
+{
+    File appFolder = File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Ass2-AudioPlayer");
+    appFolder.createDirectory();
+    return appFolder.getChildFile("lastsession.json");
+}
+
+void PlayerGUI::saveLastSession()
+{
+    File sessionFile = getSessionFile();
+
+    auto* obj = new DynamicObject();
+
+    File currentFile = playerAudio.getCurrentFile();
+    obj->setProperty("path", currentFile.getFullPathName());
+    obj->setProperty("position", playerAudio.getPosition());
+
+    var v(obj);
+    String json = JSON::toString(v);
+
+    sessionFile.replaceWithText(json);
+}
+
+void PlayerGUI::loadLastSession()
+{
+    File sessionFile = getSessionFile();
+    if (!sessionFile.existsAsFile())
+        return;
+
+    String json = sessionFile.loadFileAsString();
+    var parsed = JSON::parse(json);
+
+    if (!parsed.isObject())
+        return;
+
+    var pathVar = parsed.getProperty("path", var());
+    var posVar = parsed.getProperty("position", var());
+
+    if (!pathVar.isString())
+        return;
+
+    String path = pathVar.toString();
+    File file(path);
+    if (!file.existsAsFile())
+        return;
+
+    // Load file into player
+    playerAudio.loadFile(file);
+
+    // Load audio thumbnail for waveform display
+    audioThumbnail.clear();
+    audioThumbnail.setSource(new FileInputSource(file));
+
+    // Update total time label
+    double totalLength = playerAudio.getLength();
+    totalTimeLabel.setText(formatTime(totalLength), dontSendNotification);
+
+    // Display metadata
+    displayMetadata(file);
+
+    // Restore position (clamped)
+    double position = 0.0;
+    if (posVar.isDouble() || posVar.isInt())
+        position = (double)posVar;
+
+    position = jlimit(0.0, playerAudio.getLength(), position);
+    playerAudio.setPosition(position);
+    updatePositionSlider();
+    repaint();
 }
